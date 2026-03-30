@@ -3,19 +3,20 @@ from pathlib import Path
 from functools import wraps
 from datetime import datetime
 from flask_socketio import SocketIO
-from modules import imageocr, return_generator, sqlite_core
+# from modules.images_timer import control
+from modules import imageocr, return_generator, sqlite_core, images_timer
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Flask, abort, request, jsonify, render_template, send_from_directory, session, redirect, url_for, flash, make_response
 
 import re
 import os
 import sys
+import json
 import psutil
 import random
 import string
 import shutil
 import secrets
-import json
 
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
@@ -42,16 +43,18 @@ for process in psutil.process_iter(['pid', 'cmdline']):
 
 
 FOLDER = Path.cwd()
+DEFAULT_FOLDERS = {
+    "pictures": ["mails", "temp"]
+}
 
-if not os.path.exists(FOLDER / "pictures"):
-    os.makedirs(FOLDER / "pictures")
+for folder, child in DEFAULT_FOLDERS.items():
 
-if not os.path.exists(FOLDER / "pictures" / "temp"):
-    os.makedirs(FOLDER / "pictures" / "temp")
+    if not os.path.exists(FOLDER / folder):
+        os.makedirs(FOLDER / folder)
 
-if not os.path.exists(FOLDER / "pictures" / "mails"):
-    os.makedirs(FOLDER / "pictures" / "mails")
-
+    for children in child:
+        if not os.path.exists(FOLDER / folder / children):
+            os.makedirs(FOLDER / folder / children)
 
 imgReader = imageocr.init()
 sqlite = sqlite_core.init(FOLDER)
@@ -60,6 +63,8 @@ returnGen = return_generator.init(FOLDER)
 mails_db = sqlite_core.init.mails(sqlite)
 users_db = sqlite_core.init.users(sqlite)
 
+timer = images_timer.Clock(FOLDER)
+timer.start()
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", secrets.token_urlsafe(32))
@@ -251,6 +256,7 @@ def get_priority_class(priority: str):
 @app.errorhandler(404)
 def page_not_found(e):
     return redirect(url_for('mails'))
+
 
 @app.errorhandler(429)
 def ratelimit_handler(e):
@@ -719,10 +725,9 @@ def register_exit():
                     date = args.get("date", "")
                     people = args.get("people", "")
 
-
                     if not validate_code(code):
                         raise Exception("Codigo de correspondencia invalido!")
-                    
+
                     mail = mails_db.getMails(code, fetchOne=True)
 
                     if not mail:
@@ -781,13 +786,14 @@ def register_exit():
 
                 if "TERMODEDEVOLUCAOAOSCORREIOS" in result_format:
                     extracted_token = imgReader.decode_qrcode(tmp_path)
-                    
+
                     if not extracted_token:
                         token_match = re.search(
                             pattern=r'ID:\s*([^\s]+)',
                             string=extraction[0]
                         )
-                        extracted_token = token_match.group(1) if token_match else ""
+                        extracted_token = token_match.group(
+                            1) if token_match else ""
 
                     mails = mails_db.getMails(
                         mail_filter=extracted_token,
@@ -820,12 +826,16 @@ def register_exit():
                             mails_db.updateMail(mailValues, mailSearch)
 
                             shutil.copyfile(
-                                src=FOLDER / 'pictures' / 'temp' / f'{tmp_name}.jpg',
-                                dst=FOLDER / 'pictures' / 'mails' / f'{new_id}.jpg'
+                                src=FOLDER / 'pictures' /
+                                'temp' / f'{tmp_name}.jpg',
+                                dst=FOLDER / 'pictures' /
+                                'mails' / f'{new_id}.jpg'
                             )
 
-                        (FOLDER / 'pictures' / 'temp' / f'{tmp_name}.jpg').unlink(missing_ok=True)
-                        (FOLDER / 'pictures' / 'temp' / f'{extracted_token}.jpg').unlink(missing_ok=True)
+                        (FOLDER / 'pictures' / 'temp' /
+                         f'{tmp_name}.jpg').unlink(missing_ok=True)
+                        (FOLDER / 'pictures' / 'temp' /
+                         f'{extracted_token}.jpg').unlink(missing_ok=True)
 
                         return jsonify({
                             "head": "realert",
@@ -879,7 +889,6 @@ def register_exit():
 
                 if not date or not people:
                     raise Exception("Valores insuficientes!")
-
 
                 if "final_submit" in data:
                     from werkzeug.utils import secure_filename
