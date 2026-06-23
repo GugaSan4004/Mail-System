@@ -148,6 +148,9 @@ const bindForms = () => {
                 
 
                 form.querySelectorAll('input:not([type="hidden"]), textarea').forEach(input => input.value = '');
+                if (document.querySelector('[name="code"]')) {
+                    document.querySelector('[name="code"]').focus()
+                }
 
                 switch (head) {
                     case "reload":

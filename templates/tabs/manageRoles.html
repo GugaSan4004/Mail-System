@@ -20,15 +20,20 @@
     </div>
 
     <div class="mb-4 md:h-[12vmax] overflow-y-auto border border-gray-200 p-3 rounded-md bg-gray-50 flex flex-col">
-        <label class="block font-semibold text-gray-600 mb-2">Permissões de Abas</label>
+        <label class="block font-semibold text-gray-600 mb-2">Permissões</label>
         <div class="grid grid-cols-2" id="permissions_container">
             {% for tab in all_tabs %}
             <label class="flex items-center space-x-2 cursor-pointer">
                 <input type="checkbox" name="tabs" value="{{ tab['id'] }}"
-                    class="h-4 w-4 text-light-default-main transition duration-150 ease-in-out cursor-pointer tab-checkbox">
+                class="h-4 w-4 text-light-default-main transition duration-150 ease-in-out cursor-pointer tab-checkbox">
                 <span class="text-gray-700 select-none">{{ tab['name'] }}</span>
             </label>
             {% endfor %}
+            <label class="flex items-center space-x-2 cursor-pointer">
+                <input type="checkbox" name="rolePermissions" value="editMails"
+                    class="h-4 w-4 text-light-default-main transition duration-150 ease-in-out cursor-pointer tab-checkbox">
+                <span class="text-gray-700 select-none">Editar correspondencias</span>
+            </label>
         </div>
     </div>
 

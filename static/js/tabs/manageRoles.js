@@ -18,9 +18,12 @@
 
             const selectedRoleId = parseInt(roleSelect.value);
             const selectedRole = rolesData.find(r => r.id === selectedRoleId);
-
+            
             tabCheckboxes.forEach(cb => {
-                if (selectedRole && selectedRole.tabs.includes(cb.value)) {
+                if (selectedRole && 
+                    (selectedRole.tabs.includes(cb.value) || 
+                    (selectedRole.edit_mails && cb.value == "editMails"))) 
+                {
                     cb.checked = true;
                 } else {
                     cb.checked = false;

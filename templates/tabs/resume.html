@@ -72,14 +72,14 @@
             class="{% if actualOrder == 'type' %}text-light-default-secondary{% endif %}">Tipo</span>
         <span onclick="setOrderBy('priority')"
             class="{% if actualOrder == 'priority' %}text-light-default-secondary{% endif %}">Prioridade</span>
-        <span onclick="setOrderBy('join_date')"
-            class="{% if actualOrder == 'join_date' %}text-light-default-secondary{% endif %}">Entrada</span>
-        <span onclick="setOrderBy('receive_name')"
-            class="{% if actualOrder == 'receive_name' %}text-light-default-secondary{% endif %}">Recebedor(a)</span>
-        <span onclick="setOrderBy('receive_date')"
-            class="{% if actualOrder == 'receive_date' %}text-light-default-secondary{% endif %}">Saída</span>
-        <span onclick="setOrderBy('photo_id')"
-            class="{% if actualOrder == 'photo_id' %}text-light-default-secondary{% endif %}">Comprovante</span>
+        <span onclick="setOrderBy('joinDate')"
+            class="{% if actualOrder == 'joinDate' %}text-light-default-secondary{% endif %}">Entrada</span>
+        <span onclick="setOrderBy('deliveryDetail')"
+            class="{% if actualOrder == 'deliveryDetail' %}text-light-default-secondary{% endif %}">Recebedor(a)</span>
+        <span onclick="setOrderBy('deliveredAt')"
+            class="{% if actualOrder == 'deliveredAt' %}text-light-default-secondary{% endif %}">Saída</span>
+        <span onclick="setOrderBy('pictureId')"
+            class="{% if actualOrder == 'pictureId' %}text-light-default-secondary{% endif %}">Comprovante</span>
     </div>
     <div class="flex flex-col">
         {% for mail in mails %}
@@ -103,7 +103,7 @@
 
         {% endif %}
 
-        {% if is_admin and (status == "almox" or status == "reception")%}
+        {% if can_edit and (status == "almox" or status == "reception")%}
 
         <form method="post" action="/mails-api/resume"
             class="min-w-300 *:truncate *:whitespace-nowrap grid-cols-[1cm_1fr_3.2cm_0.5fr_1.6cm_2cm_2.2cm_3.7cm_2.5cm_2.8cm] {{ row_class }} grid gap-2 py-2 pr-2 border-b border-gray-700/50 hover:bg-light-default-main/15 items-center text-xs text-center *:text-ellipsis *:whitespace-nowrap *:truncate"
@@ -116,9 +116,9 @@
             <input class="text-start" name="fantasy" value="{{ fantasy }}"
                 onchange="handleSubmitOnChange(this)"></input>
             <select name="type" onchange="handleSubmitOnChange(this)">
-                <option value="Caixa" {{ 'selected' if type=="Caixa" else '' }}>Caixa</option>
-                <option value="Carta" {{ 'selected' if type=="Carta" else '' }}>Carta</option>
-                <option value="Pacote" {{ 'selected' if type=="Pacote" else '' }}>Pacote</option>
+                <option class="bg-white" value="Caixa" {{ 'selected' if type=="Caixa" else '' }}>Caixa</option>
+                <option class="bg-white" value="Carta" {{ 'selected' if type=="Carta" else '' }}>Carta</option>
+                <option class="bg-white" value="Pacote" {{ 'selected' if type=="Pacote" else '' }}>Pacote</option>
             </select>
             <select name="priority" class="{{ get_priority_class_function(priority) }} "
                 onchange="handleSubmitOnChange(this)">

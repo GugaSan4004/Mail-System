@@ -107,6 +107,14 @@
     }
 }
 
+.dark .bg-red-500\/30 {
+    background-color: #a30008ad;
+} 
+
+.dark .bg-green-500\/30 {
+    background-color: #009414ad;
+} 
+
 .dark .hover\:bg-red-100 {
     &:hover {
         background-color: #a3262650;

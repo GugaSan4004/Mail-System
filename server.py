@@ -27,7 +27,7 @@ load_dotenv()
 
 current_pid = sys.argv[0]
 for process in psutil.process_iter(['pid', 'cmdline']):
-    if process.info['cmdline'] and current_pid in ' '.join(process.info['cmdline']) and process.info['pid'] != psutil.Process().pid:
+    if process.info['cmdline'] and current_pid in process.info['cmdline'] and process.info['pid'] != psutil.Process().pid:
         try:
             process.terminate()
             process.wait(timeout=5)
@@ -73,7 +73,7 @@ csrf = CSRFProtect(app)
 limiter = Limiter(
     get_remote_address,
     app=app,
-    default_limits=["200 per day", "50 per hour"],
+    default_limits=["2400 per day", "100 per hour"],
     storage_uri="memory://",
 )
 
@@ -363,7 +363,7 @@ def login():
 
 
 @app.route("/register", methods=["GET", "POST"])
-@limiter.limit("5 per minute")
+@limiter.limit("30 per minute")
 def register():
     try:
         if request.method == "GET":
@@ -478,6 +478,12 @@ def picture(filename):
 @has_tab_access("resume")
 def resume():
     try:
+        user_role = users_db.getUserData(
+            id=session.get('user_id')
+        ).get("role")
+        
+        can_edit = users_db.getRoleData(filter=user_role)[0].get("edit_mails") == 1
+        
         values = {
             "totals": mails_db.getTotals(),
             "mails": mails_db.getMails(request.args.get("resume_filter", ""), request.args.get("order", "id"), request.args.get("direction", "DESC")),
@@ -486,9 +492,7 @@ def resume():
             "get_priority_class_function": get_priority_class,
             "resume_filter": request.args.get("resume_filter", ""),
             "actualOrder": request.args.get("order", "id"),
-            "is_admin": users_db.getUserData(
-                id=session.get('user_id')
-            ).get("role") == "Admin"
+            "can_edit": can_edit
         }
 
         if request.method == "GET":
@@ -497,8 +501,9 @@ def resume():
                 "Message": render_template("tabs/resume.html", **values)
             }), 200
         elif request.method == "POST":
-            @roles_required(["Admin"])
             def update_mails():
+                if not can_edit:
+                    return redirect(url_for('logout'))
                 data = request.form
 
                 id = data.get('id')
@@ -792,8 +797,12 @@ def register_exit():
                             pattern=r'ID:\s*([^\s]+)',
                             string=extraction[0]
                         )
-                        extracted_token = token_match.group(
-                            1) if token_match else ""
+                        if token_match:
+                            extracted_token = token_match.group(1)
+                        else:
+                            raise Exception(
+                                f"Não foi possivel ler o QR Code! Por favor, tente novamente com outra foto.")
+                         
 
                     mails = mails_db.getMails(
                         mail_filter=extracted_token,
@@ -804,7 +813,7 @@ def register_exit():
                         for mail in mails:
                             if mail[11] != "pre_returned":
                                 raise Exception(
-                                    "Correspondencia divergente encontrada! Registro cancelado.")
+                                    f"Correspondencia divergente encontrada! Registro cancelado.")
 
                         for mail in mails:
                             id = mail[0]
@@ -871,6 +880,8 @@ def register_exit():
                         "potential_people": extraction[1],
                         "mail": mail
                     }
+                    
+                    # print(extraction[1])
 
                     return jsonify({
                         "head": "load",
@@ -1082,10 +1093,10 @@ def manage_roles():
     try:
         if request.method == "GET":
             all_tabs = users_db.getAllTabs()
-            roles = users_db.getRolesWithIds()
+            roles = users_db.getRolesInfo()
 
             roles_data = []
-            for r_id, r_name in roles:
+            for r_id, r_name, edit_mails in roles:
                 allowed = users_db.getRoleAllowedTabs(role_id=r_id)
                 tabs = [t["id"] for t in allowed] if allowed else []
                 if r_id == 1:
@@ -1094,9 +1105,10 @@ def manage_roles():
                 roles_data.append({
                     "id": r_id,
                     "name": r_name,
-                    "tabs": tabs
+                    "tabs": tabs,
+                    "edit_mails": edit_mails
                 })
-
+                
             return jsonify({
                 "head": "load",
                 "Message": render_template("tabs/manageRoles.html", all_tabs=all_tabs, roles_data=roles_data)
@@ -1105,8 +1117,9 @@ def manage_roles():
             data = request.form
             mode = data.get("mode")
             is_edit_mode = mode == "on"
-
+            
             selected_tabs = request.form.getlist("tabs")
+            permissions = request.form.getlist("rolePermissions")
             action = data.get("form_action", "save")
 
             if is_edit_mode:
@@ -1132,8 +1145,7 @@ def manage_roles():
                     if role_id == 1:
                         raise Exception(
                             "Não é possível editar as abas do Administrador!")
-                    users_db.updateRoleTabs(
-                        role_id=role_id, tab_ids=selected_tabs)
+                    users_db.updateRole(role_id=role_id, tab_ids=selected_tabs, permissions=permissions)
                     message = "Permissões atualizadas com sucesso!"
             else:
                 role_name = data.get("role_name", "").strip()
@@ -1144,8 +1156,8 @@ def manage_roles():
                     raise Exception("Um cargo com este nome já existe!")
 
                 new_role_id = users_db.createRole(
-                    name=role_name, created_by=session.get("user_id"))
-                users_db.updateRoleTabs(
+                    name=role_name, created_by=session.get("user_id"), permissions=permissions)
+                users_db.updateRole(
                     role_id=new_role_id, tab_ids=selected_tabs)
                 message = "Cargo criado com sucesso!"
 

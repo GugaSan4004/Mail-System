@@ -1,4 +1,4 @@
-<form action="/mails-api/registerPickup" method="post"
+<form action="/mails-api/registerPickup" method="post" onkeypress="focus()"
     class="md:p-8 py-8 px-6 bg-white rounded-xl shadow-lg overflow-hidden border-t-4 border-light-default-main row-span-2 max-w-xl w-5/6 self-center gap-x-3 justify-self-center grid *:w-full md:gap-8 gap-4">
     <input type="hidden" id="csrf-token" value="{{ csrf_token() }}">
     <h2 class="md:text-3xl! text-[5vmin]! py-3 font-bold text-center text-light-default-main">Registro de Coleta</h2>
@@ -7,7 +7,7 @@
         <label class="block font-semibold text-gray-600 mb-1">Codigo de Rastreio da Correspondencia</label>
         <input name="code" type="text" minlength="4" required placeholder="Ex: AB123456789BR"
             autocomplete="off"
-            class="rounded-sm w-full px-4 py-2 border border-gray-300 focus:ring-2 focus:ring-light-default-main focus:border-transparent outline-none transition-all">
+            class="rounded-sm w-full px-4 py-2 border border-gray-300 focus:ring-2 focus:ring-light-default-main focus:border-transparent outline-none transition-all" autofocus>
     </div>
     <div>
         <label class="block font-semibold text-gray-600 mb-1">Coletor Responsavel</label>

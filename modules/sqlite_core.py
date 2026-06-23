@@ -558,7 +558,7 @@ class init:
                 )
                 result = cur.fetchall()
                 cur.close()
-                return [{"id": row[0], "name": row[1], "created_by": row[2]} for row in result]
+                return [{"id": row[0], "name": row[1], "edit_mails": row[2], "created_by": row[3]} for row in result]
             else:
                 cur.execute("SELECT name FROM roles ORDER BY id ASC")
                 rows = cur.fetchall()
@@ -610,18 +610,19 @@ class init:
             cur.close()
             return [{"id": row[0], "name": row[1]} for row in rows]
 
-        def getRolesWithIds(self) -> list:
+        def getRolesInfo(self) -> list:
             cur = self.connection.cursor()
-            cur.execute("SELECT id, name FROM roles WHERE id != 1 ORDER BY id ASC")
+            cur.execute("SELECT id, name, editMailsPermission FROM roles WHERE id != 1 ORDER BY id ASC")
             rows = cur.fetchall()
             cur.close()
             return rows
 
-        def createRole(self, name: str, created_by: int) -> int:
+        def createRole(self, name: str, created_by: int, permissions: list) -> int:
             cur = self.connection.cursor()
+            val = 1 if permissions else 0 
             cur.execute(
-                "INSERT INTO roles (name, createdBy) VALUES (?, ?)",
-                (name.title(), created_by)
+                "INSERT INTO roles (name, createdBy, editMailsPermission) VALUES (?, ?, ?)",
+                (name.title(), created_by, val)
             )
             role_id = cur.lastrowid
             self.connection.commit()
@@ -639,11 +640,16 @@ class init:
             cur.close()
             return True
 
-        def updateRoleTabs(self, role_id: int, tab_ids: list) -> None:
+        def updateRole(self, role_id: int, tab_ids: list, permissions: list) -> None:
             cur = self.connection.cursor()
             cur.execute("DELETE FROM role_tabs WHERE role_id = ?", (role_id,))
             for t_id in tab_ids:
                 cur.execute("INSERT INTO role_tabs (role_id, tab_id) VALUES (?, ?)", (role_id, t_id))
+            
+            val = 1 if permissions else 0 
+            
+            cur.execute(f"UPDATE roles SET editMailsPermission = {val} WHERE id = ?", (role_id,))
+            
             self.connection.commit()
             cur.close()
 

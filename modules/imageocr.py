@@ -67,6 +67,7 @@ class init:
                     # ent.category == "PersonType" or
                     if (ent.category == "Person") and ent.confidence_score >= 0.60:
                         names.append(ent.text)
+                        
         text = unicodedata.normalize('NFKD', text).encode('ASCII', 'ignore').decode('ASCII')
         return [text, names]
         # return ["testee", ["Maria 123", "teste 456"]]
