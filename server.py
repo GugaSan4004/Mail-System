@@ -1,9 +1,11 @@
+print("> Initializing...\n")
+
 from PIL import Image
 from pathlib import Path
 from functools import wraps
 from datetime import datetime
 from flask_socketio import SocketIO
-# from modules.images_timer import control
+from pdf2image import convert_from_path
 from modules import imageocr, return_generator, sqlite_core, images_timer
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import Flask, abort, request, jsonify, render_template, send_from_directory, session, redirect, url_for, flash, make_response
@@ -25,16 +27,16 @@ from flask_limiter.util import get_remote_address
 
 load_dotenv()
 
-current_pid = sys.argv[0]
-for process in psutil.process_iter(['pid', 'cmdline']):
-    if process.info['cmdline'] and current_pid in process.info['cmdline'] and process.info['pid'] != psutil.Process().pid:
-        try:
-            process.terminate()
-            process.wait(timeout=5)
-        except psutil.NoSuchProcess:
-            pass
-        except psutil.TimeoutExpired:
-            process.kill()
+# current_pid = sys.argv[0]
+# for process in psutil.process_iter(['pid', 'cmdline']):
+#     if process.info['cmdline'] and current_pid in process.info['cmdline'] and process.info['pid'] != psutil.Process().pid:
+#         try:
+#             process.terminate()
+#             process.wait(timeout=5)
+#         except psutil.NoSuchProcess:
+#             pass
+#         except psutil.TimeoutExpired:
+#             process.kill()
 
 
 # ################################ #
@@ -300,7 +302,7 @@ def login():
                     )
                 )
 
-            if not check_password_hash(user.get("password"), data["password"]):
+            if not check_password_hash(user.get("password"), data["password"]) and user.get("status") != 1:
                 flash(
                     message="Usuário ou senha incorreta!",
                     category="danger"
@@ -773,35 +775,55 @@ def register_exit():
                         k=16
                     )
                 )
-
+                
                 tmp_path = FOLDER / "pictures" / "temp" / f"{tmp_name}.jpg"
+                
+                if file.mimetype == "application/pdf" or file.filename.lower().endswith(".pdf"):
+                    pdf_path = FOLDER / "pictures" / "temp" / f"{tmp_name}.pdf"
+                    file.save(pdf_path)
 
-                file.save(tmp_path)
+                    try:
+                        first_page = convert_from_path(
+                            pdf_path,
+                            first_page=1,
+                            last_page=1,
+                            poppler_path=r'C:\poppler\Library\bin'
+                        )[0]
 
-                try:
-                    Image.open(file.stream).verify()
-                except:
-                    raise Exception("Tipo de arquivo invalido!")
+                        # Save as JPEG
+                        first_page.convert("RGB").save(tmp_path, "JPEG")
+                    finally:
+                        pdf_path.unlink(missing_ok=True)
+                else:
+                    try:
+                        Image.open(file.stream).verify()
+                    except:
+                        raise Exception("Tipo de arquivo invalido!")
 
-                extraction = imgReader.extractInfo(
-                    path=tmp_path
-                )
+                    file.stream.seek(0)
+
+                    img = Image.open(file.stream).convert("RGB")
+                    img.save(tmp_path, "JPEG")
+
+                extraction = ["", ""]
+
+                # extraction = imgReader.extractInfo(
+                #     path=tmp_path
+                # )
 
                 result_format = str(extraction[0]).upper().replace(" ", "")
 
-                if "TERMODEDEVOLUCAOAOSCORREIOS" in result_format:
-                    extracted_token = imgReader.decode_qrcode(tmp_path)
-
-                    if not extracted_token:
-                        token_match = re.search(
-                            pattern=r'ID:\s*([^\s]+)',
-                            string=extraction[0]
-                        )
-                        if token_match:
-                            extracted_token = token_match.group(1)
-                        else:
-                            raise Exception(
-                                f"Não foi possivel ler o QR Code! Por favor, tente novamente com outra foto.")
+                if extracted_token := imgReader.decode_qrcode(tmp_path):
+                    # if not extracted_token:
+                    #     token_match = re.search(
+                    #         pattern=r'ID:\s*([^\s]+)',
+                    #         string=extraction[0]
+                    #     )
+                    #     if token_match:
+                    #         extracted_token = token_match.group(1)
+                    #     else:
+                    #         raise Exception(
+                    #             f"Não foi possivel ler o QR Code! Por favor, tente novamente com outra foto.")
                          
 
                     mails = mails_db.getMails(

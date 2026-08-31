@@ -17,3 +17,4 @@ flask-limiter
 python-dotenv
 pyzbar
 qrcode[pil]
+eventlet

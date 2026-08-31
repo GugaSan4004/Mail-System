@@ -1,8 +1,8 @@
 import os
 import time
-from pathlib import Path
 import threading
 
+from pathlib import Path
 from datetime import datetime
 
 class Clock(threading.Thread):
@@ -21,7 +21,7 @@ class Clock(threading.Thread):
             if (now.hour >= 6 and weekday == 0) and self.last_execution != weekday:
                 self.last_execution = weekday
                 for filename in (self.FOLDER / "pictures" / "temp").iterdir():
-                    if filename.is_file() and os.stat(filename).st_mtime < (time.time() - (7 * 24 * 3600)):
+                    if filename.is_file() and os.stat(filename).st_mtime < (time.time() - (30 * 24 * 3600)):
                         if ".docx" not in str(filename).lower() and ".pdf" not in str(filename).lower() and ".db" not in str(filename).lower() :
                             try:
                                 print(f"Deleted: {filename} (Modified: {datetime.fromtimestamp(os.stat(filename).st_mtime).strftime('%Y-%m-%d')})")

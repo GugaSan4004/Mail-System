@@ -1,0 +1,35 @@
+@echo off
+chcp 65001 > nul
+
+set PASTA_PROJETO=Z:\OPERACOES\13-ALMOXARIFADO\0 - Mail System
+set NOME_VENV=venv
+set ARQUIVO_PY=server.py
+
+cd /d "%PASTA_PROJETO%"
+
+if not exist "%NOME_VENV%\Scripts\activate.bat" (
+    echo [ERRO] O ambiente virtual "%NOME_VENV%" não foi encontrado nesta pasta.
+    echo Caminho procurado: %PASTA_PROJETO%%NOME_VENV%
+    pause
+    exit /b
+)
+
+
+if not exist "%ARQUIVO_PY%" (
+    echo [ERRO] O arquivo "%ARQUIVO_PY%" não foi encontrado.
+    pause
+    exit /b
+)
+
+echo Ativando o ambiente virtual (%NOME_VENV%)...
+call "%NOME_VENV%\Scripts\activate.bat"
+
+echo Executando %ARQUIVO_PY%...
+echo --------------------------------------------------
+python "%ARQUIVO_PY%"
+echo --------------------------------------------------
+
+call deactivate
+
+echo Script finalizado.
+pause

@@ -197,7 +197,7 @@ const bindForms = () => {
             } catch (e) {
                 loading(false)
                 triggerToast("Um erro inesperado aconteceu! Por favor atualize a pagina!", false);
-                console.log(e)
+                triggerToast(e)
             }
         });
     });

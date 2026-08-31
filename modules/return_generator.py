@@ -41,9 +41,10 @@ class init:
         qr = qrcode.QRCode(
             version=1,
             error_correction=qrcode.constants.ERROR_CORRECT_L,
-            box_size=10,
+            box_size=20,
             border=4,
         )
+        
         qr.add_data(tmp_name)
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
@@ -90,8 +91,8 @@ class init:
             if "{{ QRCODE }}" in paragraph.text:
                 paragraph.text = paragraph.text = ""
                 run = paragraph.add_run()
-                picture = run.add_picture(qr_buf, width=Inches(0.8), height=Inches(0.8))
-                make_image_floating(run, picture, 0.8, 0.8, -0.45, -0.6)
+                picture = run.add_picture(qr_buf, width=Inches(1), height=Inches(1))
+                make_image_floating(run, picture, 1, 1, -0.45, -0.6)
 
         short_name = " ".join(username.split()[:3])
         for txbx in doc.element.iter(qn('w:txbxContent')):
